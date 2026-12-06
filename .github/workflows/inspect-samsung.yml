@@ -1,0 +1,42 @@
+name: Inspect Samsung beta resource names
+on:
+  push:
+    paths:
+      - '.github/workflows/inspect-samsung.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch and verify the published Samsung variant
+        env:
+          PAGE: https://www.apkmirror.com/apk/google-inc/messenger-google-inc/google-messages-20261120_01_rc01-release/google-messages-messages-android_20261120_01_rc01-phone_samsung_openbeta_dynamic-android-apk-download/
+        run: |
+          curl -fsSL --max-time 25 "$PAGE" -o detail.html
+          python3 - <<'PY' > next-url
+          import html, re
+          from urllib.parse import urljoin
+          page = open('detail.html').read()
+          link = re.search(r'href="([^"]+/download/\?[^"]*key=[a-f0-9]+[^"]*)"', page)
+          if not link:
+              raise SystemExit('Download link unavailable')
+          print(urljoin('https://www.apkmirror.com', html.unescape(link[1])))
+          PY
+          curl -fsSL --max-time 40 "$(cat next-url)" -o download.html
+          python3 - <<'PY' > apk-url
+          import html, re
+          from urllib.parse import urljoin
+          page = open('download.html').read()
+          link = re.search(r'href="([^"]*download\.php\?[^"]+)"', page)
+          if not link:
+              raise SystemExit('APK link unavailable')
+          print(urljoin('https://www.apkmirror.com', html.unescape(link[1])))
+          PY
+          curl -fsSL --max-time 80 --max-filesize 160000000 "$(cat apk-url)" -o official.apk
+          echo '13d3ab05dd7772c945920cdb7b71c85f13eb726c354e9d8cee78905235caebb5  official.apk' | sha256sum --check
+      - name: Print only relevant resource identifiers
+        run: |
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump resources official.apk > resources.txt
+          grep -E 'resource [a-z0-9x]+ (com\.google\.android\.apps\.messaging:)?(id|layout)/.*(compose|message_text|bubble|message_list|wallpaper|backdrop|conversation|toolbar|app_bar|action_bar|reaction|search_bar|context_menu|send_message)' resources.txt | head -n 250 || true
