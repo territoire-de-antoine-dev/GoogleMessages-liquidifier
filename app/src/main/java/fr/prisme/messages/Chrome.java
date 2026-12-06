@@ -36,6 +36,8 @@ final class Chrome {
     private final Map<View, Background> backgrounds = new IdentityHashMap<>();
     private final Map<TextView, Typeface> titles = new IdentityHashMap<>();
     private final ArrayList<View> menuPlates = new ArrayList<>();
+    private final ArrayList<View> extraActions = new ArrayList<>();
+    private final ArrayList<View> replyChips = new ArrayList<>();
     private final ArrayList<TextView> namesInList = new ArrayList<>();
     private final ArrayList<View> inboxRows = new ArrayList<>();
     private final int[] position = new int[2];
@@ -88,6 +90,8 @@ final class Chrome {
         visited = 0;
         toolbarScore = 0;
         menuPlates.clear();
+        extraActions.clear();
+        replyChips.clear();
         namesInList.clear();
         inboxRows.clear();
         root.getLocationInWindow(rootPosition);
@@ -115,6 +119,9 @@ final class Chrome {
                 apply(composer, null, dark);
             }
             apply(send, GlassSurface.Role.ACTION, dark);
+            for (View chip : replyChips) {
+                apply(chip, GlassSurface.Role.SEARCH, dark);
+            }
             for (View plate : menuPlates) {
                 apply(plate, reactionPlate(plate) ? GlassSurface.Role.REACTIONS : GlassSurface.Role.MENU, dark);
             }
@@ -128,6 +135,9 @@ final class Chrome {
         if (inbox) {
             apply(search == toolbar ? null : search, GlassSurface.Role.SEARCH, dark);
             apply(startChat, GlassSurface.Role.ACTION, dark);
+            for (View action : extraActions) {
+                apply(action, GlassSurface.Role.ACTION, dark);
+            }
             for (TextView name : namesInList) {
                 styleTitle(name);
             }
@@ -195,7 +205,17 @@ final class Chrome {
                 break;
             case "start_new_conversation_button":
             case "home_nav_dock_compose_view":
+            case "start_chat_fab":
                 startChat = view;
+                break;
+            case "penpal_fab":
+            case "search_fab":
+                extraActions.add(view);
+                break;
+            case "conversation_suggestions_view":
+                if (view instanceof ViewGroup) {
+                    collectReplyChips((ViewGroup) view, 0);
+                }
                 break;
             case "send_message_button":
             case "send_message_button_container":
@@ -301,6 +321,24 @@ final class Chrome {
             }
         }
         return buttons >= 2 && label;
+    }
+
+    private void collectReplyChips(ViewGroup group, int depth) {
+        if (depth > 4) {
+            return;
+        }
+        for (int i = 0; i < group.getChildCount() && replyChips.size() < 12; i++) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            if (child.isClickable() && child.getBackground() != null && child.getHeight() >= dp(28)
+                    && child.getHeight() <= dp(56) && child.getWidth() < root.getWidth() * .76f) {
+                replyChips.add(child);
+            } else if (child instanceof ViewGroup) {
+                collectReplyChips((ViewGroup) child, depth + 1);
+            }
+        }
     }
 
     private View findDock(EditText input) {

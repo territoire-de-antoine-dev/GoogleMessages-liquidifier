@@ -74,18 +74,21 @@ final class GlassSurface extends Drawable {
         shadowBounds.set(plate);
         shadowBounds.top += density;
         shadowBounds.bottom += density;
-        int[] body = role == Role.INBOX_ROW
-                ? (dark ? new int[] {0xFF202C3A, 0xFF1C2734} : new int[] {0xFFF9FCFF, 0xFFF2F7FC})
-                : role == Role.ACTION
-                ? (dark ? new int[] {0xFF2C5773, 0xFF192F49} : new int[] {0xFFDCEFFF, 0xFFACC9E4})
-                : (dark ? new int[] {0xF2314459, 0xF01C2A3B, 0xF0122031}
-                        : new int[] {0xF8FFFFFF, 0xF1EAF2F9, 0xF4D6E4F0});
-        fill.setShader(new LinearGradient(plate.left, plate.top, plate.left, plate.bottom,
-                body, null, Shader.TileMode.CLAMP));
-        int[] highlights = dark ? new int[] {0xB8B8DDFF, 0x19B8DDFF, 0x5C74AAE2}
-                : new int[] {0xF8FFFFFF, 0x28738CA3, 0x8BFFFFFF};
-        edge.setShader(new LinearGradient(plate.left, plate.top, plate.left, plate.bottom,
-                highlights, new float[] {0f, .50f, 1f}, Shader.TileMode.CLAMP));
+        if (role == Role.INBOX_ROW) {
+            fill.setShader(new LinearGradient(plate.left, plate.top, plate.left, plate.bottom,
+                    dark ? new int[] {0x69232D38, 0x4018202B} : new int[] {0xAEFFFFFF, 0x72E7F0F6},
+                    null, Shader.TileMode.CLAMP));
+            edge.setShader(null);
+            edge.setColor(dark ? 0x24364858 : 0x2F7890A4);
+        } else {
+            GlassTones.Surface surface = role == Role.ACTION ? GlassTones.Surface.ACTION
+                    : role == Role.SEARCH ? GlassTones.Surface.SUGGESTION
+                    : role == Role.DOCK ? GlassTones.Surface.COMPOSER : GlassTones.Surface.HEADER;
+            fill.setShader(new LinearGradient(plate.left, plate.top, plate.right, plate.bottom,
+                    GlassTones.body(surface, dark), GlassTones.BODY_STOPS, Shader.TileMode.CLAMP));
+            edge.setShader(new LinearGradient(plate.left, plate.top, plate.right, plate.bottom,
+                    GlassTones.rim(surface, dark), GlassTones.RIM_STOPS, Shader.TileMode.CLAMP));
+        }
         configureLens();
     }
 

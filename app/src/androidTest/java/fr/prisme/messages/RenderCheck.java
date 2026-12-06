@@ -43,7 +43,8 @@ public final class RenderCheck extends Instrumentation {
         GlassSurface glass = new GlassSurface(GlassSurface.Role.HEADER, true, 1f);
         glass.setBounds(0, 0, 360, 64);
         glass.draw(new Canvas(pixels));
-        require(Color.alpha(pixels.getPixel(180, 32)) > 220, "glass must fill the centre");
+        int centerAlpha = Color.alpha(pixels.getPixel(180, 32));
+        require(centerAlpha >= 175 && centerAlpha < 255, "glass must fill the centre and transmit the backdrop");
         require(Color.alpha(pixels.getPixel(0, 0)) == 0, "glass must keep its outer margin");
         require(pixels.getPixel(180, 14) != pixels.getPixel(180, 49), "glass must shade the surface");
 
@@ -70,6 +71,16 @@ public final class RenderCheck extends Instrumentation {
                 "outgoing RCS must receive the cobalt gradient");
         require(colors[9].equals(nativeColor) && colors[10].equals(nativeColor),
                 "selection colors must survive the Compose palette");
+
+        for (GlassTones.Surface surface : GlassTones.Surface.values()) {
+            int[] darkFill = GlassTones.body(surface, true);
+            int[] lightFill = GlassTones.body(surface, false);
+            require(darkFill.length == GlassTones.BODY_STOPS.length, "each glass layer must have a complete gradient");
+            require(GlassTones.rim(surface, false).length == GlassTones.RIM_STOPS.length,
+                    "each glass layer must have a complete rim");
+            require(Color.alpha(darkFill[1]) < 255 && Color.alpha(lightFill[1]) < 255,
+                    "each control must transmit its background in both themes");
+        }
     }
 
     private static void require(boolean passed, String message) {

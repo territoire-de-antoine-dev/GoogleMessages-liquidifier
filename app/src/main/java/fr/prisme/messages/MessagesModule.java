@@ -32,6 +32,8 @@ public final class MessagesModule implements IXposedHookLoadPackage {
                         if (!param.hasThrowable() && TARGET.equals(app.getPackageName())) {
                             long version = messagesVersion(app);
                             SamsungPalette.install(load.classLoader, app.getResources(), version);
+                            RichBubblePalette.install(load.classLoader, version);
+                            ComposeGlass.install(app, load.classLoader, version);
                             app.registerActivityLifecycleCallbacks(new Screens(
                                     version == 329729900 || version == 329729910));
                         }
