@@ -1,0 +1,39 @@
+name: APK Prisme Messages
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+      - name: Build and lint
+        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - name: Verify the APK
+        run: |
+          mkdir artifacts
+          cp app/build/outputs/apk/debug/app-debug.apk artifacts/Prisme-Messages.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify artifacts/Prisme-Messages.apk
+          test "$(unzip -p artifacts/Prisme-Messages.apk assets/xposed_init)" = 'fr.prisme.messages.MessagesModule'
+          (cd artifacts && sha256sum Prisme-Messages.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Prisme-Messages-APK
+          path: artifacts/
+          if-no-files-found: error
