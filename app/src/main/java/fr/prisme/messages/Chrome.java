@@ -43,7 +43,6 @@ final class Chrome {
     private final int[] position = new int[2];
     private final int[] sourcePosition = new int[2];
     private final int[] rootPosition = new int[2];
-    private final boolean inspectSamsungBeta;
 
     EditText composer;
     ViewGroup messageList;
@@ -65,10 +64,9 @@ final class Chrome {
     private int originalHeaderHeight;
     private int styledHeaderHeight;
 
-    Chrome(View root, String activityName, boolean inspectSamsungBeta) {
+    Chrome(View root, String activityName) {
         this.root = root;
         this.activityName = activityName;
-        this.inspectSamsungBeta = inspectSamsungBeta;
         resources = root.getResources();
         density = resources.getDisplayMetrics().density;
     }
@@ -500,14 +498,12 @@ final class Chrome {
     }
 
     private void report(View dock) {
-        if (!inspectSamsungBeta) {
-            return;
-        }
-        String report = "entête=" + describe(toolbar) + ", saisie=" + describe(dock)
+        String report = "écran=" + activityName + ", entête=" + describe(toolbar)
+                + ", champ=" + describe(composer) + ", saisie=" + describe(dock)
                 + ", fil=" + describe(messageList) + ", bulle native=" + describe(messageAnchor)
                 + ", fond natif=" + describe(wallpaper) + ", menus=" + menuPlates.size();
         if (!report.equals(previousReport)) {
-            XposedBridge.log("Prisme Samsung " + report);
+            XposedBridge.log("Prisme vues " + report);
             previousReport = report;
         }
     }

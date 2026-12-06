@@ -91,7 +91,7 @@ final class RichBubblePalette {
                 }
             });
         } catch (ReflectiveOperationException | LinkageError | RuntimeException unavailable) {
-            XposedBridge.log("Prisme " + version + " : rendu riche natif");
+            MessagesModule.reportBinding(version + " palette de bulles riches", unavailable);
         }
     }
 }

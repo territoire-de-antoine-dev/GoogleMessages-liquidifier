@@ -18,9 +18,9 @@ final class ScreenStyle {
     private boolean scheduled;
     private boolean stopped;
 
-    ScreenStyle(View root, String activityName, boolean inspectSamsungBeta) {
+    ScreenStyle(View root, String activityName) {
         this.root = root;
-        chrome = new Chrome(root, activityName, inspectSamsungBeta);
+        chrome = new Chrome(root, activityName);
         bubbles = new BubbleTint(chrome);
     }
 

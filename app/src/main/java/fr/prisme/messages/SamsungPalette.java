@@ -29,6 +29,7 @@ final class SamsungPalette {
         try {
             if (resources.getIdentifier("bugle_color_message_bubble_outgoing_rcs_gradient_start",
                     "color", MessagesModule.TARGET) == 0) {
+                XposedBridge.log("Prisme " + version + " : ressource RCS absente");
                 return;
             }
             Class<?> type = Class.forName(COLOR_CLASS, false, loader);
@@ -36,12 +37,14 @@ final class SamsungPalette {
             for (Field field : type.getDeclaredFields()) {
                 if (!Modifier.isStatic(field.getModifiers())) {
                     if (field.getType() != long.class) {
+                        XposedBridge.log("Prisme " + version + " : structure de palette différente");
                         return;
                     }
                     instanceFields++;
                 }
             }
             if (instanceFields != PARAMETER_COUNT || type.getDeclaredMethod("toString").getReturnType() != String.class) {
+                XposedBridge.log("Prisme " + version + " : structure de palette différente");
                 return;
             }
             Class<?>[] signature = new Class<?>[PARAMETER_COUNT];
@@ -60,8 +63,7 @@ final class SamsungPalette {
             });
             XposedBridge.log("Prisme " + version + " : palette Compose RCS reconnue");
         } catch (ReflectiveOperationException | LinkageError | RuntimeException unavailable) {
-            XposedBridge.log("Prisme " + version + " : palette Compose absente ("
-                    + unavailable.getClass().getSimpleName() + ")");
+            MessagesModule.reportBinding(version + " palette Compose", unavailable);
         }
     }
 

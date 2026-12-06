@@ -40,14 +40,15 @@ final class ComposeGlass {
 
     static void install(Application app, ClassLoader loader, long version) {
         if (version != 329729900 && version != 329729910) {
+            XposedBridge.log("Prisme " + version + " : aucun profil Compose identifié");
             return;
         }
         try {
             ComposeGlass glass = new ComposeGlass(app, loader, version);
             glass.register();
+            XposedBridge.log("Prisme " + version + " : matériau Compose enregistré");
         } catch (ReflectiveOperationException | LinkageError | RuntimeException unavailable) {
-            XposedBridge.log("Prisme " + version + " : matériau Compose indisponible ("
-                    + unavailable.getClass().getSimpleName() + ")");
+            MessagesModule.reportBinding(version + " matériau Compose", unavailable);
         }
     }
 
@@ -401,8 +402,7 @@ final class ComposeGlass {
 
     private void reportIssue(Surface surface, Throwable error) {
         if (issues.add(surface)) {
-            XposedBridge.log("Prisme " + version + " : " + surface.name() + " ("
-                    + error.getClass().getSimpleName() + ")");
+            MessagesModule.reportBinding(version + " " + surface.name(), error);
         }
     }
 
