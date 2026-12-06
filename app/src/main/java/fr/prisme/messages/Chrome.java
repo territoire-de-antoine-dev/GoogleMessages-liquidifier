@@ -25,6 +25,7 @@ import de.robv.android.xposed.XposedBridge;
 
 final class Chrome {
     private static final Typeface TITLE = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    private static final String BUGLE_TOOLBAR = "com.google.android.apps.messaging.ui.toolbar.BugleToolbar";
     private static final int MAX_VIEWS = 900;
 
     private final View root;
@@ -55,7 +56,12 @@ final class Chrome {
     private int toolbarScore;
     private String previousReport;
     private boolean draftScreen;
+    private boolean homeRoot;
+    private boolean threadRoot;
     private TextView headerLabel;
+    private View tallerHeader;
+    private int originalHeaderHeight;
+    private int styledHeaderHeight;
 
     Chrome(View root, String activityName, boolean inspectSamsungBeta) {
         this.root = root;
@@ -77,6 +83,8 @@ final class Chrome {
         headerLabel = null;
         wallpaper = null;
         draftScreen = false;
+        homeRoot = false;
+        threadRoot = false;
         visited = 0;
         toolbarScore = 0;
         menuPlates.clear();
@@ -88,8 +96,9 @@ final class Chrome {
             title = headerLabel;
         }
 
-        boolean conversation = composer != null;
-        boolean inbox = !conversation && (startChat != null || !namesInList.isEmpty()
+        boolean conversation = composer != null || threadRoot
+                || activityName.equals("com.google.android.apps.messaging.ui.conversation.LaunchConversationActivity");
+        boolean inbox = !conversation && (homeRoot || startChat != null || !namesInList.isEmpty()
                 || activityName.endsWith("ConversationListActivity"));
         boolean dark = (resources.getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
@@ -101,8 +110,8 @@ final class Chrome {
             if (messageList == null || (messageAnchor != null && !contains(messageList, messageAnchor))) {
                 messageList = enclosingMessageList(messageAnchor);
             }
-            View dock = findDock(composer);
-            if (apply(dock, GlassSurface.Role.DOCK, dark)) {
+            View dock = composer == null ? null : findDock(composer);
+            if (composer != null && apply(dock, GlassSurface.Role.DOCK, dark)) {
                 apply(composer, null, dark);
             }
             apply(send, GlassSurface.Role.ACTION, dark);
@@ -111,6 +120,7 @@ final class Chrome {
             }
             report(dock);
         }
+        resizeHeader(conversation || inbox ? toolbar : null);
         if (conversation || inbox || draftScreen) {
             apply(toolbar, GlassSurface.Role.HEADER, dark);
             styleTitle(title);
@@ -173,6 +183,15 @@ final class Chrome {
                 break;
             case "recipient_text_view":
                 draftScreen = view instanceof EditText;
+                break;
+            case "home_fragment_container":
+            case "conversation_list_root_container":
+                homeRoot = true;
+                break;
+            case "conversation_root_container":
+            case "conversation_and_compose_container_full_view":
+            case "conversation_and_compose_container_split_view":
+                threadRoot = true;
                 break;
             case "start_new_conversation_button":
             case "home_nav_dock_compose_view":
@@ -238,7 +257,7 @@ final class Chrome {
         }
         int score = 0;
         if (group instanceof Toolbar || appCompatToolbar(group)
-                || group.getClass().getName().equals("com.google.android.apps.messaging.ui.toolbar.BugleToolbar")) {
+                || group.getClass().getName().equals(BUGLE_TOOLBAR)) {
             score = 3;
         } else if (name.equals("toolbar") || name.equals("action_bar")
                 || name.equals("conversation_toolbar") || name.equals("conversation_header")
@@ -370,6 +389,39 @@ final class Chrome {
         }
     }
 
+    private void resizeHeader(View header) {
+        if (header != tallerHeader) {
+            restoreHeaderHeight();
+        }
+        if (header == null || !header.getClass().getName().equals(BUGLE_TOOLBAR)
+                || root.getHeight() < root.getWidth()
+                || resources.getConfiguration().fontScale > 1.3f) {
+            restoreHeaderHeight();
+            return;
+        }
+        ViewGroup.LayoutParams params = header.getLayoutParams();
+        if (params == null || (header == tallerHeader && params.height == styledHeaderHeight)
+                || params.height < dp(48) || params.height > dp(64)) {
+            return;
+        }
+        tallerHeader = header;
+        originalHeaderHeight = params.height;
+        styledHeaderHeight = params.height + Math.round(dp(8));
+        params.height = styledHeaderHeight;
+        header.setLayoutParams(params);
+    }
+
+    private void restoreHeaderHeight() {
+        if (tallerHeader != null) {
+            ViewGroup.LayoutParams params = tallerHeader.getLayoutParams();
+            if (params != null && params.height == styledHeaderHeight) {
+                params.height = originalHeaderHeight;
+                tallerHeader.setLayoutParams(params);
+            }
+            tallerHeader = null;
+        }
+    }
+
     private void prune() {
         Iterator<Map.Entry<View, Background>> it = backgrounds.entrySet().iterator();
         while (it.hasNext()) {
@@ -392,6 +444,7 @@ final class Chrome {
     }
 
     void clear() {
+        restoreHeaderHeight();
         for (Map.Entry<View, Background> entry : backgrounds.entrySet()) {
             entry.getValue().restore(entry.getKey());
         }
