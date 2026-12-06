@@ -3,6 +3,8 @@ package fr.prisme.messages;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 
 import java.util.IdentityHashMap;
@@ -28,7 +30,7 @@ public final class MessagesModule implements IXposedHookLoadPackage {
                     protected void afterHookedMethod(MethodHookParam param) {
                         Application app = (Application) param.thisObject;
                         if (!param.hasThrowable() && TARGET.equals(app.getPackageName())) {
-                            app.registerActivityLifecycleCallbacks(new Screens());
+                            app.registerActivityLifecycleCallbacks(new Screens(isSamsungBeta(app)));
                         }
                     }
                 });
@@ -39,8 +41,24 @@ public final class MessagesModule implements IXposedHookLoadPackage {
                 failure.getClass().getSimpleName() + ")");
     }
 
+    private static boolean isSamsungBeta(Application app) {
+        try {
+            android.content.pm.PackageInfo info = app.getPackageManager()
+                    .getPackageInfo(TARGET, 0);
+            long version = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+            return version == 329729910;
+        } catch (PackageManager.NameNotFoundException absent) {
+            return false;
+        }
+    }
+
     private static final class Screens implements Application.ActivityLifecycleCallbacks {
         private final Map<Activity, ScreenStyle> active = new IdentityHashMap<>();
+        private final boolean inspectSamsungBeta;
+
+        Screens(boolean inspectSamsungBeta) {
+            this.inspectSamsungBeta = inspectSamsungBeta;
+        }
 
         @Override
         public void onActivityResumed(Activity activity) {
@@ -48,7 +66,8 @@ public final class MessagesModule implements IXposedHookLoadPackage {
                 return;
             }
             try {
-                ScreenStyle style = new ScreenStyle(activity.getWindow().getDecorView());
+                ScreenStyle style = new ScreenStyle(activity.getWindow().getDecorView(),
+                        activity.getClass().getName(), inspectSamsungBeta);
                 style.start();
                 active.put(activity, style);
             } catch (RuntimeException failure) {

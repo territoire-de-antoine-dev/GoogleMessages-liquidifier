@@ -1,8 +1,8 @@
 # Prisme Messages
 
-Module LSPosed expérimental pour Google Messages. Il ajoute des reflets statiques aux surfaces Android reconnues et teinte en bleu les bulles de texte sortantes reconnues lorsque le champ de saisie affiche le libellé RCS en français ou en anglais.
+Module LSPosed expérimental pour Google Messages. La v0.2 applique un habillage original en verre bleuté aux surfaces Android reconnues. Les fonds des barres, de la saisie et des menus reconnus sont redessinés, ainsi que les bulles de texte natives identifiables. Les bulles sortantes reconnues deviennent bleu cobalt lorsque le champ de saisie affiche le libellé RCS en français ou en anglais.
 
-Les reflets sont dessinés par-dessus les surfaces existantes. Le module ne remplace ni les fonds de conversation ni le thème de Google Messages. Il ne consulte pas le texte des messages, la base de données ou les contacts. Le dessin ne capture pas le fond d’écran et n'utilise ni flou en temps réel ni animation continue.
+Le module conserve les fonds de conversation, les actions et les contrôles d’origine. Lorsque Google Messages expose le fond sous forme d’image Android native reconnue, le matériau lit directement sa texture et la déforme près des bords sur le GPU. Les autres surfaces utilisent des dégradés, sans capture d’écran, flou ni animation continue. Le module consulte uniquement les types de styles intégrés pour préserver les liens et la mise en forme des messages.
 
 ## Installation
 
@@ -17,6 +17,8 @@ Pour revenir à l’affichage standard, désactiver le module et relancer Google
 
 Le module cible les vues Android natives identifiables dans Google Messages. Certaines variantes utilisent Jetpack Compose pour le fil. Le champ de saisie et les surfaces natives peuvent alors être habillés, tandis que les bulles peuvent conserver leurs couleurs d’origine. La détection utilise le libellé RCS affiché pour la conversation en cours, sans identifier le protocole de chaque message dans l’historique.
 
+Sur la bêta Samsung `329729910`, les lignes `Prisme 329729910` du journal LSPosed contiennent les types et identifiants techniques des surfaces reconnues. Elles ne contiennent ni noms de contacts, ni texte de conversation, ni images.
+
 Pour valider sur un appareil, ouvrir une conversation RCS avec un fond personnalisé, puis une conversation SMS/MMS. Vérifier les bulles, le fond, les liens, l’envoi, les réactions et le clavier en modes clair et sombre. La mesure de la consommation et la compatibilité dépendent de la version de Google Messages et de l’appareil.
 
-Sources techniques · [API Xposed](https://github.com/rovo89/XposedBridge/wiki/Using-the-Xposed-Framework-API) · [Indicateurs RCS de Google](https://support.google.com/messages/answer/9592174?hl=fr) · [Personnalisation des conversations](https://support.google.com/messages/answer/14790371?hl=fr)
+Sources techniques · [Liquid Glass, WWDC25](https://developer.apple.com/videos/play/wwdc2025/219/) · [Shaders Android](https://developer.android.com/reference/android/graphics/RuntimeShader) · [API Xposed](https://github.com/rovo89/XposedBridge/wiki/Using-the-Xposed-Framework-API) · [Indicateurs RCS de Google](https://support.google.com/messages/answer/9592174?hl=fr)
