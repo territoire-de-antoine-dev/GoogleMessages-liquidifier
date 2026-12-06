@@ -166,6 +166,7 @@ final class Chrome {
                 break;
             case "search_bar":
             case "conversation_search_bar":
+            case "open_search_bar_text_view_container":
                 if (atTop(view)) {
                     search = view;
                 }
@@ -174,6 +175,7 @@ final class Chrome {
                 draftScreen = view instanceof EditText;
                 break;
             case "start_new_conversation_button":
+            case "home_nav_dock_compose_view":
                 startChat = view;
                 break;
             case "send_message_button":
@@ -187,6 +189,7 @@ final class Chrome {
             case "wallpaper_image":
             case "conversation_wallpaper":
             case "chat_wallpaper":
+            case "conversation_container_background":
                 if (view instanceof ImageView && view.getWidth() > root.getWidth() * .65f) {
                     wallpaper = (ImageView) view;
                 }
@@ -211,6 +214,7 @@ final class Chrome {
                 break;
             case "conversation_list_item":
             case "conversation_list_item_view":
+            case "swipeableContainer":
                 if (group.getWidth() > root.getWidth() * .70f
                         && group.getHeight() >= dp(48) && group.getHeight() < dp(152)) {
                     inboxRows.add(group);
@@ -220,6 +224,7 @@ final class Chrome {
             case "message_action_menu":
             case "message_reaction_picker":
             case "reaction_picker":
+            case "reaction_hugo_anchor":
                 if (group.getHeight() >= dp(32) && group.getHeight() < root.getHeight() * .60f) {
                     menuPlates.add(group);
                 }
@@ -232,7 +237,8 @@ final class Chrome {
             return;
         }
         int score = 0;
-        if (group instanceof Toolbar || appCompatToolbar(group)) {
+        if (group instanceof Toolbar || appCompatToolbar(group)
+                || group.getClass().getName().equals("com.google.android.apps.messaging.ui.toolbar.BugleToolbar")) {
             score = 3;
         } else if (name.equals("toolbar") || name.equals("action_bar")
                 || name.equals("conversation_toolbar") || name.equals("conversation_header")
@@ -410,7 +416,7 @@ final class Chrome {
                 + ", fil=" + describe(messageList) + ", bulle native=" + describe(messageAnchor)
                 + ", fond natif=" + describe(wallpaper) + ", menus=" + menuPlates.size();
         if (!report.equals(previousReport)) {
-            XposedBridge.log("Prisme 329729910 " + report);
+            XposedBridge.log("Prisme Samsung " + report);
             previousReport = report;
         }
     }

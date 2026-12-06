@@ -1,6 +1,6 @@
 # Prisme Messages
 
-Module LSPosed expérimental pour Google Messages. La v0.2 applique un habillage original en verre bleuté aux surfaces Android reconnues. Les fonds des barres, de la saisie et des menus reconnus sont redessinés, ainsi que les bulles de texte natives identifiables. Les bulles sortantes reconnues deviennent bleu cobalt lorsque le champ de saisie affiche le libellé RCS en français ou en anglais.
+Module LSPosed expérimental pour Google Messages. La v0.2.1 applique un habillage original en verre bleuté aux surfaces Android reconnues. L’en-tête, les lignes de la liste, la barre de saisie et le sélecteur de réactions utilisent leurs contrôles d’origine. Le module applique aussi un bleu cobalt aux bulles RCS sortantes.
 
 Le module conserve les fonds de conversation, les actions et les contrôles d’origine. Lorsque Google Messages expose le fond sous forme d’image Android native reconnue, le matériau lit directement sa texture et la déforme près des bords sur le GPU. Les autres surfaces utilisent des dégradés, sans capture d’écran, flou ni animation continue. Le module consulte uniquement les types de styles intégrés pour préserver les liens et la mise en forme des messages.
 
@@ -15,9 +15,9 @@ Pour revenir à l’affichage standard, désactiver le module et relancer Google
 
 ## Compatibilité
 
-Le module cible les vues Android natives identifiables dans Google Messages. Certaines variantes utilisent Jetpack Compose pour le fil. Le champ de saisie et les surfaces natives peuvent alors être habillés, tandis que les bulles peuvent conserver leurs couleurs d’origine. La détection utilise le libellé RCS affiché pour la conversation en cours, sans identifier le protocole de chaque message dans l’historique.
+Les variantes Samsung `329729900` et `329729910` sont ciblées par un profil Compose. Le module confirme les propriétés exactes de la palette au lancement avant de modifier les couleurs des bulles RCS. La palette d’origine s’applique si la classe diffère. Pour les fils natifs plus anciens, la détection utilise le libellé RCS du champ dans la conversation en cours.
 
-Sur la bêta Samsung `329729910`, les lignes `Prisme 329729910` du journal LSPosed contiennent les types et identifiants techniques des surfaces reconnues. Elles ne contiennent ni noms de contacts, ni texte de conversation, ni images.
+Les lignes commençant par `Prisme Samsung` ou `Prisme 329729910` dans le journal LSPosed indiquent les surfaces identifiées et le résultat de la validation de la palette. Elles ne contiennent ni noms de contacts, ni texte de conversation, ni images.
 
 Pour valider sur un appareil, ouvrir une conversation RCS avec un fond personnalisé, puis une conversation SMS/MMS. Vérifier les bulles, le fond, les liens, l’envoi, les réactions et le clavier en modes clair et sombre. La mesure de la consommation et la compatibilité dépendent de la version de Google Messages et de l’appareil.
 

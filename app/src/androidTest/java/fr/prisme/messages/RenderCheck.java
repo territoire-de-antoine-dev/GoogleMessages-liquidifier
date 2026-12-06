@@ -9,6 +9,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.os.Bundle;
 import android.widget.ImageView;
 
+import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class RenderCheck extends Instrumentation {
@@ -58,6 +59,17 @@ public final class RenderCheck extends Instrumentation {
         require(ScreenStyle.isRcsHint("Message RCS"), "French RCS placeholder");
         require(ScreenStyle.isRcsHint("RCS message"), "English RCS placeholder");
         require(!ScreenStyle.isRcsHint("Message SMS"), "SMS cannot take the RCS palette");
+
+        Object[] colors = new Object[13];
+        long nativeColor = 0xFFFFFFFF00000000L;
+        Arrays.fill(colors, nativeColor);
+        SamsungPalette.applyRcs(colors);
+        require(colors[2].equals(nativeColor) && colors[3].equals(nativeColor),
+                "outgoing SMS colors must survive the Compose palette");
+        require(colors[6].equals(0xFF146BCD00000000L) && colors[7].equals(0xFF0951B500000000L),
+                "outgoing RCS must receive the cobalt gradient");
+        require(colors[9].equals(nativeColor) && colors[10].equals(nativeColor),
+                "selection colors must survive the Compose palette");
     }
 
     private static void require(boolean passed, String message) {
