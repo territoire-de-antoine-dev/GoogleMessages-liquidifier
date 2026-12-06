@@ -77,25 +77,20 @@ final class ComposeGlass {
     }
 
     private void register() {
-        XposedBridge.hookMethod(solidBackground, new XC_MethodHook() {
+        XC_MethodHook paintBackground = new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
                 Scope scope = active.get();
-                if (scope == null || scope.remaining == 0 || scope.surface == Surface.HEADER) {
-                    return;
-                }
                 long original = (Long) param.args[1];
-                int argb = (int) (original >>> 32);
-                if ((original & 0xFFFFFFFFL) != 0
-                        || (!scope.allowTransparent && (argb >>> 24) < 128)) {
+                if (!canReplace(scope, original)) {
                     return;
                 }
-                Object shape = param.args[2];
+                Object shape = param.args.length == 2 ? rectangle : param.args[2];
                 if (shape == rectangle && scope.surface != Surface.COMPOSER) {
                     shape = circle;
                 }
                 scope.remaining--;
-                boolean night = GlassTones.dark(argb, isNight());
+                boolean night = GlassTones.dark((int) (original >>> 32), isNight());
                 try {
                     param.setResult(material(param.args[0], shape, scope.surface, night));
                     report(scope.surface);
@@ -103,8 +98,15 @@ final class ComposeGlass {
                     reportIssue(scope.surface, unavailable);
                 }
             }
-        });
+        };
+        XposedBridge.hookMethod(solidBackground, paintBackground);
+        try {
+            XposedBridge.hookMethod(method("fct", "c", "mli", "mli", long.class), paintBackground);
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException unavailable) {
+            reportIssue(Surface.VOICE, unavailable);
+        }
 
+        installSurfaceBackground();
         scope(Surface.COMPOSER, "avsr", "l", "eytk", int.class, "hgyr", boolean.class, "mli", "lrv", int.class);
         scope(Surface.COMPOSER, "avsr", "k", "avsw", "mli", "lrv", int.class);
         scope(Surface.COMPOSER, "avsr", "o", "avsw", "eytk", boolean.class, String.class, int.class,
@@ -120,6 +122,40 @@ final class ComposeGlass {
         installComposerRow();
         installActions();
         installHeader();
+    }
+
+    private static boolean canReplace(Scope scope, long original) {
+        return scope != null && scope.remaining != 0 && scope.surface != Surface.HEADER
+                && (original & 0xFFFFFFFFL) == 0
+                && (scope.allowTransparent || (original >>> 56) >= 128);
+    }
+
+    private void installSurfaceBackground() {
+        try {
+            Method surface = method("jqo", "a", "mli", "mli", "muu", long.class, "fde", float.class);
+            XposedBridge.hookMethod(surface, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    Scope scope = active.get();
+                    long nativeFill = (Long) param.args[2];
+                    if (!canReplace(scope, nativeFill)) {
+                        return;
+                    }
+                    try {
+                        Object glass = material(param.args[0], param.args[1], scope.surface,
+                                GlassTones.dark((int) (nativeFill >>> 32), isNight()));
+                        scope.remaining--;
+                        param.args[0] = glass;
+                        param.args[2] = 0L;
+                        report(scope.surface);
+                    } catch (ReflectiveOperationException | RuntimeException unavailable) {
+                        reportIssue(scope.surface, unavailable);
+                    }
+                }
+            });
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException unavailable) {
+            reportIssue(Surface.COMPOSER, unavailable);
+        }
     }
 
     private void installComposerRow() {
